@@ -1,4 +1,4 @@
-module PerfTest exposing (tests)
+module PerfTest exposing (suites)
 
 {-| Regression test for the LCS-table builder. The original
 implementation used `Array.set` once per cell, and `Array.set` in
@@ -17,7 +17,7 @@ optimisation can't silently break the output shape.
 -}
 
 import Expect
-import Test exposing (Test, describe, test)
+import Test exposing (Test, group, pure)
 
 import Array exposing (Array)
 import UnifiedDiff exposing (unifiedDiffArrays)
@@ -48,26 +48,39 @@ generateLinesWithChange n =
             )
 
 
-tests : Test
-tests =
-    describe "performance"
-        [ test "200-line diff with one mid-file change finishes quickly" <| \{} ->
-            let
-                n = 200
-                old = generateLines n
-                new = generateLinesWithChange n
+suites : Array Test.Suite
+suites =
+    [ Test.suite
+        { name = "performance"
+        , setUpSuite = Test.noSuiteFixture
+        , tearDownSuite = Test.noTearDown
+        , setUp = Test.noFixture
+        , tearDown = Test.noTearDown
+        , tests =
+            [ pure "200-line diff with one mid-file change finishes quickly" <| \{} ->
+                let
+                    n =
+                        200
 
-                expected =
-                    "@@ -97,7 +97,7 @@\n"
-                        ++ " line 97\n"
-                        ++ " line 98\n"
-                        ++ " line 99\n"
-                        ++ "-line 100\n"
-                        ++ "+CHANGED\n"
-                        ++ " line 101\n"
-                        ++ " line 102\n"
-                        ++ " line 103"
-            in
-            unifiedDiffArrays old new
-                |> Expect.equal expected
-        ]
+                    old =
+                        generateLines n
+
+                    new =
+                        generateLinesWithChange n
+
+                    expected =
+                        "@@ -97,7 +97,7 @@\n"
+                            ++ " line 97\n"
+                            ++ " line 98\n"
+                            ++ " line 99\n"
+                            ++ "-line 100\n"
+                            ++ "+CHANGED\n"
+                            ++ " line 101\n"
+                            ++ " line 102\n"
+                            ++ " line 103"
+                in
+                unifiedDiffArrays old new
+                    |> Expect.equal expected
+            ]
+        }
+    ]

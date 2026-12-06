@@ -1,16 +1,19 @@
 module Main exposing (main)
 
-import Task exposing (Task)
-import Test
-import Test.Runner.Node as TestRunner
-import UnifiedTests
+import Node
 import PerfTest
+import Task exposing (Task)
+import Test.Runner.Node
+import UnifiedTests
 
 
 main : Task Never {}
 main =
-    TestRunner.run <|
-        Test.describe "gren-diff tests"
-            [ UnifiedTests.tests
-            , PerfTest.tests
-            ]
+    Node.getEnvironment
+        |> Task.andThen
+            (\env ->
+                Test.Runner.Node.run env
+                    (UnifiedTests.suites
+                        ++ PerfTest.suites
+                    )
+            )
