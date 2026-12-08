@@ -1,4 +1,4 @@
-module UnifiedDiff exposing (unifiedDiffStrings, unifiedDiffArrays)
+module UnifiedDiff exposing (unifiedDiffArrays, unifiedDiffStrings)
 
 {-|
 Produce a unified diff of two strings.
@@ -75,6 +75,7 @@ unifiedDiffArrays : Array String -> Array String -> String
 unifiedDiffArrays oldLines newLines =
     if oldLines == newLines then
         ""
+
     else
         let
             edits =
@@ -88,6 +89,7 @@ unifiedDiffArrays oldLines newLines =
         in
         if Array.isEmpty hunks then
             ""
+
         else
             Array.map renderHunk hunks
                 |> String.join "\n"
@@ -111,8 +113,8 @@ type EditKind
 type alias LineEdit =
     { kind : EditKind
     , content : String
-    , oldLine : Int   -- 1-based line number in the old file; 0 for Add lines
-    , newLine : Int   -- 1-based line number in the new file; 0 for Remove lines
+    , oldLine : Int -- 1-based line number in the old file; 0 for Add lines
+    , newLine : Int -- 1-based line number in the new file; 0 for Remove lines
     }
 
 
@@ -129,7 +131,6 @@ type alias Hunk =
 contextSize : Int
 contextSize =
     3
-
 
 
 -- STEP 1: BUILD THE LCS DYNAMIC-PROGRAMMING TABLE
@@ -221,7 +222,6 @@ buildLcsTable xs ys =
     Builder.toArray outer.builder
 
 
-
 -- STEP 2: BACKTRACK THE LCS TABLE TO PRODUCE AN EDIT SEQUENCE
 --
 -- Starting from (m, n) and working back to (0, 0):
@@ -258,7 +258,8 @@ computeEdits xs ys =
 
             else if i == 0 then
                 -- All remaining new lines are insertions
-                go 0 (j - 1)
+                go 0
+                    (j - 1)
                     (Array.pushLast
                         (Add (Array.get (j - 1) ys |> Maybe.withDefault ""))
                         revAcc
@@ -266,7 +267,8 @@ computeEdits xs ys =
 
             else if j == 0 then
                 -- All remaining old lines are deletions
-                go (i - 1) 0
+                go (i - 1)
+                    0
                     (Array.pushLast
                         (Remove (Array.get (i - 1) xs |> Maybe.withDefault ""))
                         revAcc
@@ -292,7 +294,6 @@ computeEdits xs ys =
     -- go produces edits in reverse (last edit first), so fold right-to-left
     -- and pushLast each element to restore forward order.
     Array.foldr (\x acc -> Array.pushLast x acc) [] (go m n [])
-
 
 
 -- STEP 3: ANNOTATE EACH EDIT WITH 1-BASED LINE NUMBERS
@@ -347,7 +348,6 @@ annotateEdits edits =
             { result = [], oldN = 1, newN = 1 }
     in
     (Array.foldl step initial edits).result
-
 
 
 -- STEP 4: SLICE THE ANNOTATED EDIT LIST INTO HUNKS
@@ -478,7 +478,6 @@ makeHunk lines =
     , newCount = Array.length newFileLines
     , lines = lines
     }
-
 
 
 -- STEP 5: RENDER EACH HUNK AS A STRING
